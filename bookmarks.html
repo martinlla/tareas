@@ -122,7 +122,6 @@
     display: flex; flex-direction: column;
     box-shadow: var(--shadow);
     transition: box-shadow 0.15s, opacity 0.15s, transform 0.15s;
-    touch-action: none;
   }
   .section:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.09), 0 0 1px rgba(0,0,0,0.06); }
   .section.card-dragging { opacity: 0.35; transform: scale(0.98); }
@@ -178,7 +177,7 @@
   .link-item {
     display: flex; align-items: center; padding: 0.1rem 1rem;
     font-size: 0.86rem; color: var(--text); gap: 6px; min-height: 38px;
-    position: relative; touch-action: none; transition: background 0.1s;
+    position: relative; transition: background 0.1s;
   }
   .link-item:hover { background: var(--bg); }
   .link-item.link-dragging { opacity: 0.3; }
@@ -401,6 +400,9 @@
       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
       onkeydown="if(event.key==='Enter')doLogin()"
       style="width:100%;padding:0.65rem 0.85rem;border:1px solid #E8E4DC;border-radius:8px;font-size:0.92rem;font-family:inherit;background:white;color:#2C2A26;outline:none;-webkit-appearance:none;">
+    <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.83rem;color:#9B9690;justify-content:center;cursor:pointer;">
+      <input type="checkbox" id="inp-remember" checked style="accent-color:#7F77DD;"> Recordar en este dispositivo
+    </label>
     <button onclick="doLogin()"
       style="background:#7F77DD;color:white;border:none;border-radius:10px;padding:0.75rem;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:inherit;">Entrar</button>
     <div id="login-error" style="color:#C0392B;font-size:0.83rem;display:none;"></div>
@@ -481,6 +483,7 @@ const FOLDER_ICONS  = ["📁","⭐","💼","🔧","📌","🗂️","💡","🌐"
 
 // ── GITHUB CONFIG ─────────────────────────────────────────────────────────────
 let GH_TOKEN = "", GH_REPO = "", GH_FILE = "", GH_SHA = "";
+const LS_KEY = "bookmarks-gh-login";
 
 // ── SCREENS ───────────────────────────────────────────────────────────────────
 function showScreen(id) {
@@ -504,13 +507,27 @@ async function doLogin() {
   showScreen("screen-loading");
   document.getElementById("loading-msg").textContent = "Cargando datos…";
   const ok = await ghLoadData();
-  if (!ok) { GH_TOKEN = ""; showScreen("screen-login"); err.style.display = "block"; }
+  if (!ok) { GH_TOKEN = ""; showScreen("screen-login"); err.style.display = "block"; return; }
+  if (document.getElementById("inp-remember").checked) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ token, repo, file })); } catch(e) {}
+  }
 }
 
 function doLogout() {
   GH_TOKEN = ""; GH_REPO = ""; GH_FILE = ""; GH_SHA = "";
+  try { localStorage.removeItem(LS_KEY); } catch(e) {}
   DATA = []; showScreen("screen-login");
   document.getElementById("inp-token").value = "";
+}
+
+async function autoLogin() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch(e) {}
+  if (!saved || !saved.token) return;
+  document.getElementById("inp-token").value = saved.token;
+  document.getElementById("inp-repo").value  = saved.repo || "";
+  document.getElementById("inp-file").value  = saved.file || "bookmarks.json";
+  doLogin();
 }
 
 // ── GITHUB API ────────────────────────────────────────────────────────────────
@@ -557,27 +574,51 @@ async function ghLoadData() {
   }
 }
 
-async function ghSaveData() {
+// Guardado en cola: agrupa cambios seguidos y nunca lanza dos PUT a la vez
+// (antes, dos cambios rápidos usaban el mismo SHA y el segundo fallaba con 409).
+let saveTimer = null, saveRunning = false, savePending = false;
+function ghSaveData() {
   const status = document.getElementById("save-status");
   if (status) status.textContent = "⏳ Guardando…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(runSave, 600);
+}
+async function runSave() {
+  if (saveRunning) { savePending = true; return; }
+  saveRunning = true;
+  const status = document.getElementById("save-status");
   try {
-    const content = btoa(unescape(encodeURIComponent(JSON.stringify(DATA, null, 2))));
-    const res = await ghFetch({
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "update bookmarks", content, sha: GH_SHA })
-    });
+    let res = await putData();
+    if (res.status === 409 || res.status === 422) {
+      // SHA desactualizado (p. ej. guardado desde otro dispositivo): coge el actual y reintenta
+      const cur = await ghFetch({ cache: "no-store" });
+      if (cur.ok) { GH_SHA = (await cur.json()).sha; res = await putData(); }
+    }
     if (!res.ok) {
       if (status) status.textContent = "❌ Error al guardar";
     } else {
       const body = await res.json();
       GH_SHA = body.content.sha;
-      if (status) { status.textContent = "✓ Guardado"; setTimeout(() => { if (status) status.textContent = ""; }, 2500); }
+      if (status && !savePending) { status.textContent = "✓ Guardado"; setTimeout(() => { if (status.textContent === "✓ Guardado") status.textContent = ""; }, 2500); }
     }
   } catch(e) {
     if (status) status.textContent = "❌ Error de red";
+  } finally {
+    saveRunning = false;
+    if (savePending) { savePending = false; runSave(); }
   }
 }
+function putData() {
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(DATA, null, 2))));
+  return ghFetch({
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "update bookmarks", content, sha: GH_SHA })
+  });
+}
+window.addEventListener("beforeunload", e => {
+  if (saveTimer && document.getElementById("save-status").textContent.startsWith("⏳")) { e.preventDefault(); e.returnValue = ""; }
+});
 
 let DATA = [];
 let activeFolders = new Set(); // vacío = "All"
@@ -661,7 +702,7 @@ function render() {
     for (let li = 0; li < folder.links.length; li++) {
       const link = folder.links[li];
       if (q && !link.title.toLowerCase().includes(q) && !getDomain(link.href).includes(q)) continue;
-      const isExpanded = expandedFolders.has(fi);
+      const isExpanded = expandedFolders.has(folder.folder);
       if (!q && !isExpanded && li >= VISIBLE_LIMIT) continue;
       const domain = getDomain(link.href);
       const fav = domain ? `<img src="https://www.google.com/s2/favicons?domain=${domain}&sz=16" width="14" height="14" onerror="this.style.display='none'" style="border-radius:3px;flex-shrink:0;">` : "";
@@ -674,15 +715,14 @@ function render() {
         <span class="link-drag-handle"
           ontouchstart="onLinkTouchStart(event,${fi},${li})"
           title="Drag to move">⠿</span>
-        <a class="link-anchor" href="${esc(link.href)}" target="_blank" title="${esc(link.title)}"
-           onclick="return handleLinkClick(event, '${esc(link.href)}')">
+        <a class="link-anchor" href="${esc(safeHref(link.href))}" target="_blank" rel="noopener" title="${esc(link.title)}">
           ${fav}<span class="link-text">${highlightText(link.title, searchQuery)}</span>
         </a>
         <button class="link-del" title="Remove" onclick="deleteLink(${fi},${li})">✕</button>
       </div>`;
     }
 
-    const isExpanded = expandedFolders.has(fi);
+    const isExpanded = expandedFolders.has(folder.folder);
     const hiddenCount = !q ? folder.links.length - VISIBLE_LIMIT : 0;
     if (hiddenCount > 0) {
       if (isExpanded) {
@@ -743,18 +783,15 @@ function setFolder(name) {
   renderTabs(); render();
 }
 function toggleExpand(fi) {
-  if (expandedFolders.has(fi)) expandedFolders.delete(fi);
-  else expandedFolders.add(fi);
+  const name = DATA[fi].folder;
+  if (expandedFolders.has(name)) expandedFolders.delete(name);
+  else expandedFolders.add(name);
   render();
 }
 
-/* On iOS, opening links from file:// needs a nudge */
-function handleLinkClick(e, href) {
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
-    e.preventDefault();
-    window.location.href = href;
-  }
-  return true;
+/* Solo http(s): evita que un enlace "javascript:" ejecute código */
+function safeHref(href) {
+  return /^https?:\/\//i.test(href) ? href : "#";
 }
 
 /* ─── MOUSE DRAG – Cards ─────────────────────────────────────────── */
@@ -961,6 +998,7 @@ function onLinkTouchEnd(e) {
   const targetSection = el?.closest(".section");
 
   const link = DATA[dragLinkFi].links.splice(dragLinkLi, 1)[0];
+  let moved = true;
 
   if (targetItem) {
     const tfi = parseInt(targetItem.dataset.fi);
@@ -975,12 +1013,13 @@ function onLinkTouchEnd(e) {
   } else if (targetSection) {
     const tfi = parseInt(targetSection.dataset.fi);
     if (!isNaN(tfi)) DATA[tfi].links.push(link);
-    else DATA[dragLinkFi].links.splice(dragLinkLi, 0, link); // revert
+    else { DATA[dragLinkFi].links.splice(dragLinkLi, 0, link); moved = false; }
   } else {
-    DATA[dragLinkFi].links.splice(dragLinkLi, 0, link); // revert
+    DATA[dragLinkFi].links.splice(dragLinkLi, 0, link); moved = false;
   }
 
-  ghSaveData(); onDragEnd(); renderTabs(); render();
+  if (moved) ghSaveData();
+  onDragEnd(); renderTabs(); render();
 }
 
 /* ─── Add / Delete ───────────────────────────────────────────────── */
@@ -1050,6 +1089,10 @@ document.getElementById("search").addEventListener("input", function() { searchQ
 const total = DATA.reduce((s,f)=>s+f.links.length,0);
 document.getElementById("subtitle").textContent = `${total} bookmarks across ${DATA.length} folders`;
 renderTabs(); render();
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.getElementById("confirmOverlay").classList.contains("open")) closeConfirm();
+});
+autoLogin();
 
 /* ─── EXTERNAL URL DROP ──────────────────────────────────────────── */
 function isExternalUrlDrag(e) {
@@ -1100,8 +1143,8 @@ function closeQuickSave(fi) {
   if (bar) bar.classList.remove("open");
 }
 function saveQuickLink(fi) {
-  const title = document.getElementById("qs-title-" + fi).value.trim();
-  let href    = document.getElementById("qs-url-"   + fi).value.trim();
+  let title = document.getElementById("qs-title-" + fi).value.trim();
+  let href  = document.getElementById("qs-url-"   + fi).value.trim();
   if (!href) return;
   if (!title) title = href;
   if (!/^https?:\/\//i.test(href)) href = "https://" + href;
