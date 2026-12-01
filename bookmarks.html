@@ -6,416 +6,324 @@
 <title>Bookmarks</title>
 <style>
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slideDown { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+@keyframes sheetUp { from { transform:translateY(24px); opacity:0; } to { transform:none; opacity:1; } }
 
+:root {
+  --accent: #007AFF;
+  --bg: #F2F2F7;
+  --surface: #FFFFFF;
+  --fill: rgba(118,118,128,0.12);
+  --fill-2: rgba(118,118,128,0.08);
+  --sep: rgba(60,60,67,0.12);
+  --text: #000000;
+  --muted: rgba(60,60,67,0.6);
+  --faint: rgba(60,60,67,0.3);
+  --danger: #FF3B30;
+  --green: #34C759;
+  --glass: rgba(242,242,247,0.72);
+  --glass-sheet: rgba(255,255,255,0.86);
+  --radius: 22px;
+  --float: 0 12px 40px rgba(0,0,0,0.16);
+}
+@media (prefers-color-scheme: dark) {
   :root {
-    --accent: #6C63FF;
-    --accent-lt: #F0EFFE;
-    --bg: #F2F1EE;
-    --surface: #FFFFFF;
-    --border: #E6E3DC;
-    --text: #1C1B1A;
-    --muted: #9A9590;
-    --danger: #C0392B;
-    --radius: 16px;
-    --shadow: 0 2px 8px rgba(0,0,0,0.06), 0 0 1px rgba(0,0,0,0.08);
-    --shadow-lg: 0 8px 32px rgba(0,0,0,0.14), 0 0 1px rgba(0,0,0,0.08);
+    --accent: #0A84FF;
+    --bg: #000000;
+    --surface: #1C1C1E;
+    --fill: rgba(118,118,128,0.24);
+    --fill-2: rgba(118,118,128,0.16);
+    --sep: rgba(84,84,88,0.5);
+    --text: #FFFFFF;
+    --muted: rgba(235,235,245,0.6);
+    --faint: rgba(235,235,245,0.3);
+    --danger: #FF453A;
+    --green: #30D158;
+    --glass: rgba(0,0,0,0.6);
+    --glass-sheet: rgba(44,44,46,0.86);
+    --float: 0 12px 40px rgba(0,0,0,0.6);
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: var(--bg); color: var(--text); min-height: 100vh;
-    padding: 0 0 3rem;
-  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+  padding: 0 0 4rem; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+}
+button { font-family: inherit; -webkit-appearance: none; }
+input { font-family: inherit; -webkit-appearance: none; }
 
-  /* ── TOP BAR ── */
-  .top-bar {
-    background: var(--surface); border-bottom: 1px solid var(--border);
-    position: sticky; top: 0; z-index: 50;
-    padding: 0.85rem 1.25rem;
-    display: flex; align-items: center; gap: 0.75rem;
-  }
-  .top-bar-title { font-size: 1rem; font-weight: 800; color: var(--accent); letter-spacing: -0.01em; flex: 1; }
-  .top-bar input[type=text], .top-bar input[type=search] {
-    flex: 1; max-width: 300px; padding: 0.42rem 0.85rem;
-    border: 1.5px solid var(--border); border-radius: 999px;
-    font-size: 0.88rem; background: var(--bg); color: var(--text);
-    outline: none; -webkit-appearance: none; font-family: inherit;
-  }
-  .top-bar input:focus { border-color: var(--accent); background: white; }
-  .save-status { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
-  .top-bar-logout {
-    background: none; border: 1px solid var(--border); border-radius: 8px;
-    padding: 0.35rem 0.65rem; font-size: 0.8rem; cursor: pointer;
-    color: var(--muted); font-family: inherit;
-  }
+/* ── NAV BAR (glass) ── */
+.top-bar {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
+  border-bottom: 0.5px solid var(--sep);
+  padding: calc(env(safe-area-inset-top) + 0.6rem) 1rem 0.7rem;
+}
+.top-bar-inner { max-width: calc(1140px - 2rem); margin: 0 auto; }
+.nav-row { display: flex; align-items: center; gap: 0.4rem; }
+.large-title { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.025em; flex: 1; line-height: 1.15; }
+.nav-btn {
+  width: 36px; height: 36px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--fill); color: var(--accent);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: transform 0.15s, background 0.15s;
+}
+.nav-btn:active { transform: scale(0.92); }
+.nav-btn svg { width: 18px; height: 18px; }
+.save-status { font-size: 0.8rem; color: var(--muted); white-space: nowrap; margin-right: 0.25rem; }
+.subtitle { font-size: 0.82rem; color: var(--muted); margin: 0.1rem 0 0.65rem; }
+.search-field {
+  display: flex; align-items: center; gap: 0.4rem;
+  background: var(--fill); border-radius: 12px; padding: 0 0.65rem; height: 38px;
+}
+.search-field svg { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+.search-field input {
+  flex: 1; border: none; background: transparent; outline: none;
+  font-size: 1rem; color: var(--text); height: 100%;
+}
+.search-field input::placeholder { color: var(--muted); }
+.search-field input::-webkit-search-cancel-button { opacity: 0.5; }
 
-  /* ── HEADER ── */
-  header {
-    text-align: center; padding: 2rem 1rem 1rem;
-  }
-  header h1 {
-    font-size: 2rem; font-weight: 800; color: var(--text);
-    letter-spacing: -0.03em;
-  }
-  header h1 span { color: var(--accent); }
-  header p { margin-top: 0.4rem; color: var(--muted); font-size: 0.88rem; }
+/* ── FILTER CHIPS ── */
+.tabs {
+  display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none;
+  max-width: 1140px; margin: 0.9rem auto 1.1rem; padding: 0 1rem;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  padding: 0.42rem 0.9rem; border-radius: 999px; border: none;
+  background: var(--surface); color: var(--text);
+  font-size: 0.85rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.tab:active { transform: scale(0.96); }
+.tab.active { background: var(--text); color: var(--bg); }
+.tab .count { color: var(--muted); font-weight: 400; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.tab.active .count { color: var(--bg); opacity: 0.6; }
 
-  /* ── ACTIONS ── */
-  .top-actions { display: flex; justify-content: center; gap: 0.5rem; margin: 0 0 1.25rem; }
-  .btn {
-    padding: 0.5rem 1.2rem; border-radius: 999px; border: none;
-    background: var(--surface); box-shadow: var(--shadow);
-    font-size: 0.85rem; cursor: pointer; transition: all 0.15s;
-    color: var(--text); font-weight: 600; display: inline-flex;
-    align-items: center; gap: 5px; font-family: inherit;
-    -webkit-appearance: none;
-  }
-  .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-  .btn.primary { background: var(--accent); color: #fff; }
+/* ── GRID ── */
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem; max-width: 1140px; margin: 0 auto; padding: 0 1rem; align-items: start;
+}
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; gap: 1.25rem; } }
 
-  /* ── SEARCH ── */
-  .search-wrap { display: flex; justify-content: center; margin-bottom: 1.25rem; padding: 0 1rem; }
-  .search-wrap input {
-    width: 100%; max-width: 480px; padding: 0.7rem 1.1rem;
-    border: 1.5px solid var(--border); border-radius: 999px; font-size: 0.95rem;
-    outline: none; background: var(--surface); -webkit-appearance: none;
-    box-shadow: var(--shadow); font-family: inherit; color: var(--text);
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .search-wrap input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(108,99,255,0.12);
-  }
+/* ── CARD (inset grouped list) ── */
+.section {
+  background: var(--surface); border-radius: var(--radius); overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: opacity 0.15s, transform 0.2s, box-shadow 0.2s;
+}
+.section.card-dragging { opacity: 0.35; transform: scale(0.98); }
+.section.card-drag-over { box-shadow: 0 0 0 2px var(--accent); }
+.section.link-drag-over { box-shadow: 0 0 0 2px var(--green); }
+.section.touch-float {
+  position: fixed; z-index: 999; pointer-events: none;
+  box-shadow: var(--float); opacity: 0.95; transform: scale(1.02); transition: none;
+}
 
-  /* ── TABS ── */
-  .tabs {
-    display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center;
-    margin-bottom: 1.5rem; padding: 0 1rem;
-  }
-  .tab {
-    padding: 0.38rem 0.9rem; border-radius: 999px;
-    border: 1.5px solid var(--border); background: var(--surface);
-    font-size: 0.81rem; cursor: pointer; color: var(--muted);
-    font-weight: 600; -webkit-appearance: none; white-space: nowrap;
-    transition: all 0.15s; font-family: inherit;
-  }
-  .tab:hover { border-color: var(--accent); color: var(--accent); }
-  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .tab .count {
-    display: inline-block; background: rgba(255,255,255,0.3);
-    border-radius: 999px; padding: 0 5px; font-size: 0.72rem; margin-left: 3px;
-  }
-  .tab:not(.active) .count { background: var(--accent-lt); color: var(--accent); }
+.section-header { padding: 0.8rem 0.75rem 0.55rem 0.6rem; display: flex; align-items: center; gap: 0.55rem; }
+.drag-handle {
+  cursor: grab; color: var(--faint); font-size: 14px; line-height: 1;
+  padding: 6px 2px; user-select: none; flex-shrink: 0; touch-action: none;
+}
+.section-icon {
+  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.section-title { font-weight: 600; font-size: 1.02rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.section-count { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.section-actions { display: flex; gap: 2px; }
+@media (hover: hover) {
+  .section-actions { opacity: 0; transition: opacity 0.15s; }
+  .section:hover .section-actions { opacity: 1; }
+}
+.icon-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: none; background: transparent;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--accent); padding: 0; transition: background 0.12s;
+}
+.icon-btn svg { width: 17px; height: 17px; }
+.icon-btn.del { color: var(--danger); }
+.icon-btn:hover { background: var(--fill-2); }
 
-  /* ── GRID ── */
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 1rem; max-width: 1140px; margin: 0 auto; padding: 0 1rem;
-  }
-  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+/* ── LINKS ── */
+.link-list { padding: 0 0 0.35rem; flex: 1; min-height: 8px; }
+.link-list.link-drop-active { background: var(--fill-2); }
+.link-item {
+  display: flex; align-items: center; gap: 4px; min-height: 44px;
+  padding: 0 0.6rem 0 0.35rem; position: relative; transition: background 0.1s;
+}
+.link-item:not(:last-child)::after {
+  content: ''; position: absolute; bottom: 0; right: 0; left: 3.15rem;
+  height: 0.5px; background: var(--sep);
+}
+.link-item:hover { background: var(--fill-2); }
+.link-item:active { background: var(--fill); }
+.link-item.link-dragging { opacity: 0.3; }
+.link-item.link-drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.link-item.link-drop-after  { box-shadow: inset 0 -2px 0 var(--accent); }
+.link-item.touch-float-link {
+  position: fixed; z-index: 1000; pointer-events: none;
+  background: var(--glass-sheet);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  border-radius: 14px; box-shadow: var(--float);
+  padding: 0 1rem; min-height: 44px; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+}
+.link-drag-handle {
+  cursor: grab; color: var(--faint); font-size: 11px; flex-shrink: 0;
+  user-select: none; touch-action: none; padding: 8px 4px; min-width: 16px; text-align: center;
+}
+@media (hover: hover) {
+  .link-drag-handle { opacity: 0; }
+  .link-item:hover .link-drag-handle { opacity: 1; }
+}
+.link-anchor {
+  display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0;
+  text-decoration: none; color: var(--text); padding: 0.55rem 0;
+}
+.link-favicon {
+  width: 20px; height: 20px; flex-shrink: 0; border-radius: 5px;
+  background: var(--fill-2); object-fit: contain;
+}
+.link-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.95rem; }
+.link-del {
+  flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; border: none;
+  background: transparent; cursor: pointer; color: var(--faint);
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.link-del svg { width: 14px; height: 14px; }
+@media (hover: hover) {
+  .link-del { opacity: 0; }
+  .link-item:hover .link-del { opacity: 1; }
+}
+.link-del:hover { color: var(--danger); background: var(--fill-2); }
 
-  /* ── CARD ── */
-  .section {
-    background: var(--surface); border-radius: var(--radius);
-    border: 1px solid var(--border); overflow: hidden;
-    display: flex; flex-direction: column;
-    box-shadow: var(--shadow);
-    transition: box-shadow 0.15s, opacity 0.15s, transform 0.15s;
-  }
-  .section:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.09), 0 0 1px rgba(0,0,0,0.06); }
-  .section.card-dragging { opacity: 0.35; transform: scale(0.98); }
-  .section.card-drag-over { box-shadow: 0 0 0 2.5px var(--accent), var(--shadow-lg); }
-  .section.link-drag-over { box-shadow: 0 0 0 2.5px #1D9E75; background: #f4fdf9; }
-  .section.touch-float {
-    position: fixed; z-index: 999; pointer-events: none;
-    box-shadow: var(--shadow-lg); opacity: 0.92;
-    border-radius: var(--radius); background: var(--surface); transition: none;
-  }
+.show-more-btn {
+  display: block; width: 100%; padding: 0.7rem 1rem; border: none; background: none;
+  border-top: 0.5px solid var(--sep);
+  color: var(--accent); font-size: 0.92rem; cursor: pointer; text-align: left; padding-left: 3.15rem;
+}
+.show-more-btn:hover { background: var(--fill-2); }
+.no-results { text-align: center; color: var(--muted); padding: 4rem 1rem; font-size: 1rem; }
+mark.highlight { background: rgba(255,204,0,0.35); color: inherit; border-radius: 3px; }
 
-  /* ── CARD HEADER ── */
-  .section-header {
-    padding: 0.85rem 1rem; display: flex; align-items: center;
-    gap: 0.5rem; border-bottom: 1px solid var(--border);
-    background: linear-gradient(to bottom, #fafafa, #fff);
-  }
-  .drag-handle {
-    cursor: grab; color: #ccc; font-size: 15px; line-height: 1;
-    padding: 4px 4px 4px 0; user-select: none; flex-shrink: 0;
-    touch-action: none; min-width: 20px; text-align: center;
-  }
-  .drag-handle:hover { color: var(--muted); }
-  .section-icon {
-    font-size: 1.1rem; line-height: 1; width: 28px; height: 28px;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--accent-lt); border-radius: 8px; flex-shrink: 0;
-  }
-  .section-title { font-weight: 700; font-size: 0.9rem; flex: 1; color: var(--text); }
-  .section-count {
-    font-size: 0.73rem; color: var(--muted); background: var(--bg);
-    padding: 2px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600;
-  }
-  .section-actions { display: flex; gap: 3px; }
-  @media (hover: hover) {
-    .section-actions { opacity: 0; transition: opacity 0.15s; }
-    .section:hover .section-actions { opacity: 1; }
-  }
-  .icon-btn {
-    width: 28px; height: 28px; border-radius: 8px; border: none;
-    background: transparent; cursor: pointer; display: flex; align-items: center;
-    justify-content: center; font-size: 14px; color: var(--muted); padding: 0;
-    -webkit-appearance: none; transition: background 0.12s, color 0.12s;
-  }
-  .icon-btn:hover { background: var(--bg); color: var(--text); }
-  .icon-btn:active { background: var(--border); }
+/* ── INLINE FORMS (add link / quick save) ── */
+.add-link-form, .quick-save-bar {
+  display: none; flex-direction: column; gap: 8px;
+  padding: 0.75rem; border-top: 0.5px solid var(--sep);
+  animation: slideDown 0.15s ease;
+}
+.add-link-form.open, .quick-save-bar.open { display: flex; }
+.add-link-form input, .quick-save-bar input, .modal input {
+  width: 100%; height: 40px; padding: 0 0.8rem; border: none; border-radius: 11px;
+  background: var(--fill); color: var(--text); font-size: 1rem; outline: none;
+}
+.add-link-form input:focus, .quick-save-bar input:focus, .modal input:focus { box-shadow: 0 0 0 2px var(--accent); }
+.quick-save-bar .qs-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+.quick-save-bar input[readonly] { color: var(--muted); font-size: 0.85rem; }
+.form-actions, .qs-actions, .modal-actions, .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.form-actions button, .qs-actions button, .modal-actions button, .confirm-actions button {
+  height: 36px; padding: 0 1.1rem; border-radius: 999px; border: none;
+  font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: transform 0.12s, filter 0.12s;
+}
+.form-actions button:active, .qs-actions button:active, .modal-actions button:active, .confirm-actions button:active { transform: scale(0.96); }
+.save, .qs-save { background: var(--accent); color: #fff; }
+.cancel, .qs-cancel, .no { background: var(--fill); color: var(--text); }
+.yes { background: var(--danger); color: #fff; }
 
-  /* ── LINK LIST ── */
-  .link-list { padding: 0.25rem 0; flex: 1; min-height: 10px; }
-  .link-list.link-drop-active { background: #f0fdf7; }
+/* External URL drop */
+.section.url-drop-over { box-shadow: 0 0 0 2px var(--accent); }
+.url-drop-hint { display: none; text-align: center; font-size: 0.82rem; color: var(--accent); padding: 0.5rem 0; }
+.section.url-drop-over .url-drop-hint { display: block; }
 
-  /* ── LINK ITEMS ── */
-  .link-item {
-    display: flex; align-items: center; padding: 0.1rem 1rem;
-    font-size: 0.86rem; color: var(--text); gap: 6px; min-height: 38px;
-    position: relative; transition: background 0.1s;
-  }
-  .link-item:hover { background: var(--bg); }
-  .link-item.link-dragging { opacity: 0.3; }
-  .link-item.link-drop-before::before {
-    content: ''; position: absolute; top: 0; left: 8px; right: 8px;
-    height: 2px; background: #1D9E75; border-radius: 2px;
-  }
-  .link-item.link-drop-after::after {
-    content: ''; position: absolute; bottom: 0; left: 8px; right: 8px;
-    height: 2px; background: #1D9E75; border-radius: 2px;
-  }
-  .link-item.touch-float-link {
-    position: fixed; z-index: 1000; pointer-events: none;
-    background: var(--surface); border-radius: 10px;
-    box-shadow: var(--shadow-lg); opacity: 0.92;
-    padding: 0 1rem; min-height: 38px;
-    display: flex; align-items: center; gap: 6px;
-    border: 1px solid var(--border); white-space: nowrap;
-  }
-  .link-drag-handle {
-    cursor: grab; color: #ccc; font-size: 11px; flex-shrink: 0;
-    user-select: none; touch-action: none; padding: 4px 2px; min-width: 14px;
-  }
-  @media (hover: none) { .link-drag-handle { opacity: 0.4; } }
-  @media (hover: hover) {
-    .link-drag-handle { opacity: 0; }
-    .link-item:hover .link-drag-handle { opacity: 1; color: #bbb; }
-  }
-  .link-anchor {
-    display: flex; align-items: center; gap: 8px; flex: 1;
-    overflow: hidden; text-decoration: none; color: var(--text); min-width: 0;
-    padding: 0.3rem 0;
-  }
-  .link-anchor:hover .link-text { color: var(--accent); }
-  .link-anchor:active { opacity: 0.7; }
-  .link-favicon {
-    width: 16px; height: 16px; flex-shrink: 0; border-radius: 4px;
-    object-fit: contain;
-  }
-  .link-text {
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    font-size: 0.87rem; transition: color 0.12s;
-  }
-  .link-del {
-    flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px;
-    border: none; background: transparent; cursor: pointer; color: #ccc;
-    font-size: 13px; display: flex; align-items: center; justify-content: center;
-    padding: 0; -webkit-appearance: none; transition: background 0.12s, color 0.12s;
-  }
-  @media (hover: hover) {
-    .link-del { opacity: 0; }
-    .link-item:hover .link-del { opacity: 1; }
-  }
-  .link-del:hover { background: #fdf0ef; color: var(--danger); }
+/* ── SHEETS ── */
+.modal-overlay, .confirm-overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.25); align-items: flex-end; justify-content: center;
+  padding: 0 0.5rem calc(env(safe-area-inset-bottom) + 0.5rem);
+}
+.confirm-overlay { z-index: 200; }
+.modal-overlay.open, .confirm-overlay.open { display: flex; }
+@media (min-width: 500px) { .modal-overlay, .confirm-overlay { align-items: center; } }
+.modal, .confirm-box {
+  width: 100%; max-width: 400px; border-radius: 30px; padding: 1.4rem;
+  background: var(--glass-sheet);
+  -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
+  box-shadow: var(--float); animation: sheetUp 0.22s cubic-bezier(.2,.9,.3,1.1);
+}
+.modal h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 1rem; text-align: center; }
+.modal label { display: none; }
+.modal input { margin-bottom: 1rem; }
+.modal-actions button, .confirm-actions button { flex: 1; height: 44px; }
+.confirm-box p { font-size: 0.98rem; margin-bottom: 1.2rem; line-height: 1.45; text-align: center; }
 
-  /* ── ADD LINK FORM ── */
-  .add-link-form {
-    padding: 0.65rem 0.9rem; border-top: 1px solid var(--border);
-    display: none; flex-direction: column; gap: 7px;
-    background: var(--accent-lt);
-  }
-  .add-link-form.open { display: flex; }
-  .add-link-form input {
-    width: 100%; padding: 0.48rem 0.8rem; border: 1.5px solid var(--border);
-    border-radius: 9px; font-size: 0.88rem; outline: none;
-    font-family: inherit; -webkit-appearance: none; background: white; color: var(--text);
-  }
-  .add-link-form input:focus { border-color: var(--accent); }
-  .add-link-form .form-actions { display: flex; gap: 7px; justify-content: flex-end; }
-  .add-link-form .form-actions button {
-    padding: 0.4rem 1rem; border-radius: 8px; border: none;
-    font-size: 0.83rem; cursor: pointer; font-family: inherit; font-weight: 600;
-    -webkit-appearance: none;
-  }
-  .add-link-form .form-actions .save { background: var(--accent); color: #fff; }
-  .add-link-form .form-actions .cancel { background: var(--border); color: var(--muted); }
-
-  .no-results { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size: 0.95rem; }
-  mark.highlight { background: #fff3b0; border-radius: 2px; }
-  .show-more-btn {
-    display: block; width: 100%; padding: 0.5rem 1rem;
-    background: none; border: none; border-top: 1px solid var(--border);
-    color: var(--accent); font-size: 0.81rem; font-weight: 700;
-    cursor: pointer; text-align: center; font-family: inherit;
-  }
-  .show-more-btn:hover { background: var(--accent-lt); }
-
-  /* ── MODALS ── */
-  .modal-overlay {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-    z-index: 100; align-items: flex-end; justify-content: center;
-    backdrop-filter: blur(2px);
-  }
-  .modal-overlay.open { display: flex; }
-  @media (min-width: 500px) { .modal-overlay { align-items: center; } }
-  .modal {
-    background: var(--surface); border-radius: 24px 24px 0 0;
-    padding: 1.5rem 1.5rem 2.5rem; width: 100%; max-width: 420px;
-    box-shadow: var(--shadow-lg);
-  }
-  @media (min-width: 500px) { .modal { border-radius: 20px; padding: 1.75rem; } }
-  .modal h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; }
-  .modal label { font-size: 0.83rem; color: #666; display: block; margin-bottom: 3px; }
-  .modal input {
-    width: 100%; padding: 0.5rem 0.75rem; border: 1.5px solid #ddd;
-    border-radius: 9px; font-size: 1rem; outline: none; margin-bottom: 0.9rem;
-    font-family: inherit; -webkit-appearance: none;
-  }
-  .modal input:focus { border-color: #7F77DD; }
-  .modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
-  .modal .modal-actions button {
-    padding: 0.5rem 1.2rem; border-radius: 9px; border: 1.5px solid #ddd;
-    font-size: 0.9rem; cursor: pointer; font-family: inherit; font-weight: 500;
-    -webkit-appearance: none;
-  }
-  .modal .modal-actions .save { background: #7F77DD; color: #fff; border-color: #7F77DD; }
-  .modal .modal-actions .cancel { background: #fff; color: #666; }
-
-  .confirm-overlay {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-    z-index: 200; align-items: flex-end; justify-content: center;
-  }
-  .confirm-overlay.open { display: flex; }
-  @media (min-width: 500px) {
-    .confirm-overlay { align-items: center; }
-  }
-  .confirm-box {
-    background: #fff; border-radius: 20px 20px 0 0; padding: 1.5rem 1.5rem 2rem;
-    width: 100%; max-width: 360px;
-  }
-  @media (min-width: 500px) {
-    .confirm-box { border-radius: 14px; padding: 1.5rem; }
-  }
-  .confirm-box p { font-size: 0.95rem; margin-bottom: 1.2rem; line-height: 1.5; }
-  .confirm-box .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
-  .confirm-box .confirm-actions button {
-    padding: 0.45rem 1.1rem; border-radius: 9px; border: 1.5px solid #ddd;
-    font-size: 0.9rem; cursor: pointer; font-family: inherit; font-weight: 500;
-    -webkit-appearance: none;
-  }
-  .confirm-box .confirm-actions .yes { background: #c0392b; color: #fff; border-color: #c0392b; }
-  .confirm-box .confirm-actions .no { background: #fff; color: #666; }
-
-  /* Save badge */
-  #save-badge {
-    display: none; position: fixed; bottom: 1.2rem; right: 1.2rem; z-index: 500;
-    background: #7F77DD; color: #fff; border: none; border-radius: 999px;
-    padding: 0.55rem 1.2rem; font-size: 0.88rem; font-weight: 600;
-    cursor: pointer; box-shadow: 0 4px 16px rgba(127,119,221,0.35);
-    font-family: inherit; gap: 6px; align-items: center;
-    transition: opacity 0.2s, transform 0.2s;
-    opacity: 0; transform: translateY(8px);
-  }
-  #save-badge.visible { display: flex; opacity: 1; transform: translateY(0); }
-  #save-badge:active { filter: brightness(0.9); }
-
-  /* External URL drop */
-  .section.url-drop-over {
-    box-shadow: 0 0 0 2.5px #7F77DD;
-    background: #f5f4ff;
-  }
-  .url-drop-hint {
-    display: none;
-    text-align: center;
-    font-size: 0.78rem;
-    color: #aaa;
-    padding: 6px 0 4px;
-  }
-  .section.url-drop-over .url-drop-hint { display: block; color: #7F77DD; font-weight: 500; }
-
-  /* Quick-save bar */
-  .quick-save-bar {
-    display: none;
-    padding: 0.6rem 0.9rem;
-    border-top: 1px solid #ece9f8;
-    background: #f9f8ff;
-    flex-direction: column;
-    gap: 7px;
-    animation: slideDown 0.15s ease;
-  }
-  .quick-save-bar.open { display: flex; }
-  @keyframes slideDown { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
-  .quick-save-bar .qs-label { font-size: 0.75rem; color: #9990cc; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-  .quick-save-bar input {
-    width: 100%; padding: 0.42rem 0.7rem; border: 1.5px solid #c8c3ef;
-    border-radius: 9px; font-size: 0.88rem; outline: none;
-    font-family: inherit; -webkit-appearance: none; background: #fff;
-  }
-  .quick-save-bar input:focus { border-color: #7F77DD; }
-  .quick-save-bar .qs-actions { display: flex; gap: 7px; justify-content: flex-end; }
-  .quick-save-bar .qs-actions button {
-    padding: 0.38rem 1rem; border-radius: 8px; border: 1.5px solid #ddd;
-    font-size: 0.82rem; cursor: pointer; font-family: inherit; font-weight: 500;
-    -webkit-appearance: none;
-  }
-  .quick-save-bar .qs-save   { background: #7F77DD; color: #fff; border-color: #7F77DD; }
-  .quick-save-bar .qs-cancel { background: #fff; color: #666; }
-
+/* ── LOGIN / LOADING ── */
+.login-screen {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100vh; gap: 0.9rem; padding: 2rem; text-align: center;
+}
+.login-icon {
+  width: 72px; height: 72px; border-radius: 18px; background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 0.3rem;
+}
+.login-icon svg { width: 36px; height: 36px; }
+.login-screen h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; }
+.login-screen p { color: var(--muted); font-size: 0.92rem; max-width: 300px; line-height: 1.45; }
+.login-form { display: flex; flex-direction: column; width: 100%; max-width: 340px; margin-top: 0.6rem; gap: 0.9rem; }
+.login-group { background: var(--surface); border-radius: 14px; overflow: hidden; }
+.login-group input {
+  width: 100%; height: 46px; padding: 0 1rem; border: none; outline: none;
+  background: transparent; color: var(--text); font-size: 1rem;
+}
+.login-group input + input { border-top: 0.5px solid var(--sep); }
+.login-remember { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 14px; padding: 0 1rem; height: 46px; font-size: 1rem; cursor: pointer; }
+.switch { position: relative; width: 51px; height: 31px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch span { position: absolute; inset: 0; background: var(--fill); border-radius: 999px; transition: background 0.2s; }
+.switch span::before { content: ''; position: absolute; width: 27px; height: 27px; left: 2px; top: 2px; background: #fff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: transform 0.2s; }
+.switch input:checked + span { background: var(--green); }
+.switch input:checked + span::before { transform: translateX(20px); }
+.login-btn { height: 50px; border: none; border-radius: 999px; background: var(--accent); color: #fff; font-size: 1.02rem; font-weight: 600; cursor: pointer; }
+.login-btn:active { filter: brightness(0.9); }
+.login-error { color: var(--danger); font-size: 0.85rem; display: none; }
+.spinner { width: 26px; height: 26px; border: 2.5px solid var(--fill); border-top-color: var(--muted); border-radius: 50%; animation: spin 0.8s linear infinite; }
 </style>
 </head>
 <body>
 
 <!-- LOGIN -->
-<div id="screen-login" style="display:flex;flex-direction:column;align-items:center;
-  justify-content:center;min-height:100vh;gap:1rem;padding:2rem;text-align:center;
-  background:#F7F6F3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-  <div style="font-size:2.5rem">🔖</div>
-  <h1 style="font-size:1.4rem;font-weight:800;color:#7F77DD">Bookmarks</h1>
-  <p style="color:#9B9690;font-size:0.88rem;max-width:300px;line-height:1.6">Introduce tu GitHub Personal Access Token para cargar los datos.</p>
-  <div style="display:flex;flex-direction:column;gap:0.65rem;width:100%;max-width:320px;">
-    <input id="inp-token" type="password" placeholder="ghp_xxxxxxxxxxxx"
-      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-      onkeydown="if(event.key==='Enter')doLogin()"
-      style="width:100%;padding:0.65rem 0.85rem;border:1px solid #E8E4DC;border-radius:8px;font-size:0.92rem;font-family:inherit;background:white;color:#2C2A26;outline:none;-webkit-appearance:none;">
-    <input id="inp-repo" type="text" value="martinlla/tareas-data"
-      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-      onkeydown="if(event.key==='Enter')doLogin()"
-      style="width:100%;padding:0.65rem 0.85rem;border:1px solid #E8E4DC;border-radius:8px;font-size:0.92rem;font-family:inherit;background:white;color:#2C2A26;outline:none;-webkit-appearance:none;">
-    <input id="inp-file" type="text" value="bookmarks.json"
-      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-      onkeydown="if(event.key==='Enter')doLogin()"
-      style="width:100%;padding:0.65rem 0.85rem;border:1px solid #E8E4DC;border-radius:8px;font-size:0.92rem;font-family:inherit;background:white;color:#2C2A26;outline:none;-webkit-appearance:none;">
-    <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.83rem;color:#9B9690;justify-content:center;cursor:pointer;">
-      <input type="checkbox" id="inp-remember" checked style="accent-color:#7F77DD;"> Recordar en este dispositivo
+<div id="screen-login" class="login-screen">
+  <div class="login-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg></div>
+  <h1>Bookmarks</h1>
+  <p>Introduce tu GitHub Personal Access Token para cargar los datos.</p>
+  <div class="login-form">
+    <div class="login-group">
+      <input id="inp-token" type="password" placeholder="Token (ghp_…)"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        onkeydown="if(event.key==='Enter')doLogin()">
+      <input id="inp-repo" type="text" value="martinlla/tareas-data" placeholder="usuario/repo"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        onkeydown="if(event.key==='Enter')doLogin()">
+      <input id="inp-file" type="text" value="bookmarks.json" placeholder="archivo.json"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+        onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <label class="login-remember">Recordar en este dispositivo
+      <span class="switch"><input type="checkbox" id="inp-remember" checked><span></span></span>
     </label>
-    <button onclick="doLogin()"
-      style="background:#7F77DD;color:white;border:none;border-radius:10px;padding:0.75rem;font-size:0.95rem;font-weight:700;cursor:pointer;font-family:inherit;">Entrar</button>
-    <div id="login-error" style="color:#C0392B;font-size:0.83rem;display:none;"></div>
+    <button class="login-btn" onclick="doLogin()">Entrar</button>
+    <div id="login-error" class="login-error"></div>
   </div>
 </div>
 
 <!-- LOADING -->
-<div id="screen-loading" style="display:none;flex-direction:column;align-items:center;
-  justify-content:center;min-height:100vh;gap:1rem;color:#9B9690;font-size:0.92rem;
-  font-family:-apple-system,sans-serif;">
-  <div style="width:28px;height:28px;border:3px solid #E8E4DC;border-top-color:#7F77DD;
-    border-radius:50%;animation:spin 0.7s linear infinite;"></div>
-  <span id="loading-msg">Cargando…</span>
+<div id="screen-loading" class="login-screen" style="display:none">
+  <div class="spinner"></div>
+  <p id="loading-msg">Cargando…</p>
 </div>
 
 <!-- APP -->
@@ -423,31 +331,32 @@
 
 <!-- TOP BAR -->
 <div class="top-bar">
-  <span class="top-bar-title">🔖 Bookmarks</span>
-  <input type="search" id="search" placeholder="Buscar…" autocomplete="off" autocorrect="off" autocapitalize="off">
-  <span class="save-status" id="save-status"></span>
-  <button class="top-bar-logout" onclick="doLogout()">✕</button>
-</div>
-
-<header>
-  <h1>My <span>Bookmarks</span></h1>
-  <p id="subtitle">Cargando…</p>
-</header>
-<div class="top-actions">
-  <button class="btn primary" onclick="openNewFolderModal()">＋ New folder</button>
+  <div class="top-bar-inner">
+    <div class="nav-row">
+      <h1 class="large-title">Bookmarks</h1>
+      <span class="save-status" id="save-status"></span>
+      <button class="nav-btn" onclick="openNewFolderModal()" title="Nueva carpeta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="nav-btn" onclick="doLogout()" title="Cerrar sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4"/></svg></button>
+    </div>
+    <p class="subtitle" id="subtitle">Cargando…</p>
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input type="search" id="search" placeholder="Buscar" autocomplete="off" autocorrect="off" autocapitalize="off">
+    </div>
+  </div>
 </div>
 <div class="tabs" id="tabs"></div>
 <div class="grid" id="grid"></div>
-<div class="no-results" id="no-results" style="display:none">No results</div>
+<div class="no-results" id="no-results" style="display:none">Sin resultados</div>
 
 <div class="modal-overlay" id="folderModal">
   <div class="modal">
-    <h2>New folder</h2>
-    <label>Folder name</label>
-    <input type="text" id="folderNameInput" placeholder="e.g. Tools" maxlength="40">
+    <h2>Nueva carpeta</h2>
+    <label>Nombre</label>
+    <input type="text" id="folderNameInput" placeholder="Nombre de la carpeta" maxlength="40">
     <div class="modal-actions">
-      <button class="cancel" onclick="closeFolderModal()">Cancel</button>
-      <button class="save" onclick="saveNewFolder()">Create</button>
+      <button class="cancel" onclick="closeFolderModal()">Cancelar</button>
+      <button class="save" onclick="saveNewFolder()">Crear</button>
     </div>
   </div>
 </div>
@@ -456,8 +365,8 @@
   <div class="confirm-box">
     <p id="confirmMsg">Delete folder "HPOM" and all 5 links?</p>
     <div class="confirm-actions">
-      <button class="no" onclick="closeConfirm()">Cancel</button>
-      <button class="yes" id="confirmYes">Delete</button>
+      <button class="no" onclick="closeConfirm()">Cancelar</button>
+      <button class="yes" id="confirmYes">Borrar</button>
     </div>
   </div>
 </div>
@@ -566,7 +475,7 @@ async function ghLoadData() {
     document.getElementById("screen-loading").style.display = "none";
     renderTabs(); render();
     const total = DATA.reduce((s,f)=>s+f.links.length,0);
-    document.getElementById("subtitle").textContent = `${total} bookmarks across ${DATA.length} folders`;
+    document.getElementById("subtitle").textContent = `${total} enlaces en ${DATA.length} carpetas`;
     return true;
   } catch(e) {
     document.getElementById("login-error").textContent = "Error de red: " + e.message;
@@ -672,7 +581,6 @@ function render() {
     if (visLinks.length === 0 && q) continue;
     anyVisible = true;
     const meta = getFolderMeta(folder.folder);
-    const dot = `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${meta.color};margin-right:2px;vertical-align:middle;"></span>`;
 
     html += `<div class="section" data-fi="${fi}"
       draggable="true"
@@ -685,13 +593,13 @@ function render() {
         <span class="drag-handle"
           onmousedown="onCardHandleMouseDown(event,${fi})"
           ontouchstart="onCardTouchStart(event,${fi})"
-          title="Drag to reorder">⠿</span>
-        <span class="section-icon">${meta.icon}</span>
-        <span class="section-title">${dot} ${esc(folder.folder)}</span>
+          title="Arrastrar para ordenar">⠿</span>
+        <span class="section-icon" style="background:${meta.color}22">${meta.icon}</span>
+        <span class="section-title">${esc(folder.folder)}</span>
         <span class="section-count">${folder.links.length}</span>
         <div class="section-actions">
-          <button class="icon-btn" title="Add link" onclick="toggleAddForm(${fi})">＋</button>
-          <button class="icon-btn" style="font-size:13px" title="Delete folder" onclick="deleteFolder(${fi})">🗑</button>
+          <button class="icon-btn" title="Añadir enlace" onclick="toggleAddForm(${fi})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="icon-btn del" title="Borrar carpeta" onclick="deleteFolder(${fi})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
         </div>
       </div>
       <div class="link-list" id="list-${fi}"
@@ -705,7 +613,7 @@ function render() {
       const isExpanded = expandedFolders.has(folder.folder);
       if (!q && !isExpanded && li >= VISIBLE_LIMIT) continue;
       const domain = getDomain(link.href);
-      const fav = domain ? `<img src="https://www.google.com/s2/favicons?domain=${domain}&sz=16" width="14" height="14" onerror="this.style.display='none'" style="border-radius:3px;flex-shrink:0;">` : "";
+      const fav = domain ? `<img class="link-favicon" src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" width="20" height="20" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="link-favicon"></span>`;
       html += `<div class="link-item" data-fi="${fi}" data-li="${li}"
         draggable="true"
         ondragstart="onLinkDragStart(event,${fi},${li})"
@@ -714,11 +622,11 @@ function render() {
         ondrop="onLinkItemDrop(event,${fi},${li})">
         <span class="link-drag-handle"
           ontouchstart="onLinkTouchStart(event,${fi},${li})"
-          title="Drag to move">⠿</span>
+          title="Arrastrar para mover">⠿</span>
         <a class="link-anchor" href="${esc(safeHref(link.href))}" target="_blank" rel="noopener" title="${esc(link.title)}">
           ${fav}<span class="link-text">${highlightText(link.title, searchQuery)}</span>
         </a>
-        <button class="link-del" title="Remove" onclick="deleteLink(${fi},${li})">✕</button>
+        <button class="link-del" title="Quitar" onclick="deleteLink(${fi},${li})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>`;
     }
 
@@ -726,26 +634,26 @@ function render() {
     const hiddenCount = !q ? folder.links.length - VISIBLE_LIMIT : 0;
     if (hiddenCount > 0) {
       if (isExpanded) {
-        html += `<button class="show-more-btn" onclick="toggleExpand(${fi})">▲ Ver menos</button>`;
+        html += `<button class="show-more-btn" onclick="toggleExpand(${fi})">Ver menos</button>`;
       } else {
-        html += `<button class="show-more-btn" onclick="toggleExpand(${fi})">▼ Ver ${hiddenCount} más</button>`;
+        html += `<button class="show-more-btn" onclick="toggleExpand(${fi})">Ver ${hiddenCount} más</button>`;
       }
     }
 
     html += `</div>
       <div class="add-link-form" id="form-${fi}">
-        <input type="text" id="form-title-${fi}" placeholder="Link title" maxlength="120">
+        <input type="text" id="form-title-${fi}" placeholder="Título" maxlength="120">
         <input type="url"  id="form-url-${fi}"   placeholder="https://..." autocorrect="off" autocapitalize="none">
         <div class="form-actions">
-          <button class="cancel" onclick="toggleAddForm(${fi})">Cancel</button>
-          <button class="save"   onclick="saveLink(${fi})">Add</button>
+          <button class="cancel" onclick="toggleAddForm(${fi})">Cancelar</button>
+          <button class="save"   onclick="saveLink(${fi})">Añadir</button>
         </div>
       </div>
-      <div class="url-drop-hint">⬇ Suelta aquí para añadir enlace</div>
+      <div class="url-drop-hint">Suelta aquí para añadir el enlace</div>
       <div class="quick-save-bar" id="qs-${fi}">
-        <span class="qs-label">💾 Guardar enlace</span>
+        <span class="qs-label">Guardar enlace</span>
         <input type="text" id="qs-title-${fi}" placeholder="Título" maxlength="120">
-        <input type="url"  id="qs-url-${fi}"   placeholder="https://..." autocorrect="off" autocapitalize="none" readonly style="color:#888;font-size:0.8rem;">
+        <input type="url"  id="qs-url-${fi}"   placeholder="https://..." autocorrect="off" autocapitalize="none" readonly>
         <div class="qs-actions">
           <button class="qs-cancel" onclick="closeQuickSave(${fi})">Cancelar</button>
           <button class="qs-save"   onclick="saveQuickLink(${fi})">Guardar</button>
@@ -762,7 +670,7 @@ function renderTabs() {
   const tabs = document.getElementById("tabs");
   const total = DATA.reduce((s,f) => s+f.links.length, 0);
   const allActive = activeFolders.size === 0;
-  let html = `<button class="tab ${allActive?"active":""}" onclick="setFolder('All')">All <span class="count">${total}</span></button>`;
+  let html = `<button class="tab ${allActive?"active":""}" onclick="setFolder('All')">Todo <span class="count">${total}</span></button>`;
   for (const f of DATA) {
     const m = getFolderMeta(f.folder);
     const isActive = activeFolders.has(f.folder);
@@ -1041,12 +949,12 @@ function saveLink(fi) {
   renderTabs(); render();
 }
 function deleteLink(fi, li) {
-  confirm2(`Remove "${DATA[fi].links[li].title}"?`, () => {
+  confirm2(`¿Quitar "${DATA[fi].links[li].title}"?`, () => {
     DATA[fi].links.splice(li,1); ghSaveData(); renderTabs(); render();
   });
 }
 function deleteFolder(fi) {
-  confirm2(`Delete folder "${DATA[fi].folder}" and all ${DATA[fi].links.length} links?`, () => {
+  confirm2(`¿Borrar la carpeta "${DATA[fi].folder}" y sus ${DATA[fi].links.length} enlaces?`, () => {
     const name = DATA[fi].folder; DATA.splice(fi,1);
     activeFolders.delete(name);
     ghSaveData(); renderTabs(); render();
@@ -1065,7 +973,7 @@ function closeFolderModal() {
 function saveNewFolder() {
   const name = document.getElementById("folderNameInput").value.trim();
   if (!name) return;
-  if (DATA.some(f => f.folder.toLowerCase()===name.toLowerCase())) { alert("Already exists."); return; }
+  if (DATA.some(f => f.folder.toLowerCase()===name.toLowerCase())) { alert("Ya existe una carpeta con ese nombre."); return; }
   DATA.push({ folder: name, links: [] });
   ghSaveData(); closeFolderModal(); renderTabs(); render();
 }
@@ -1087,7 +995,7 @@ document.getElementById("folderNameInput").addEventListener("keydown", e => {
 document.getElementById("search").addEventListener("input", function() { searchQuery=this.value; render(); });
 
 const total = DATA.reduce((s,f)=>s+f.links.length,0);
-document.getElementById("subtitle").textContent = `${total} bookmarks across ${DATA.length} folders`;
+document.getElementById("subtitle").textContent = `${total} enlaces en ${DATA.length} carpetas`;
 renderTabs(); render();
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.getElementById("confirmOverlay").classList.contains("open")) closeConfirm();
